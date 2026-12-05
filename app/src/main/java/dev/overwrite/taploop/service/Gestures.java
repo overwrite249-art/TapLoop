@@ -42,7 +42,9 @@ final class Gestures {
         boolean swipe = s.action == Step.SWIPE;
         int taps = swipe ? 1 : s.taps;
         long max = GestureDescription.getMaxGestureDuration();
-        long d = Math.max(1, Math.min(s.duration, (max - DOUBLE_GAP) / taps));
+        // every gap counts too: with 3+ taps the old (max - gap) / taps went over the
+        // max gesture length and build() threw, which killed the player thread
+        long d = Math.max(1, Math.min(s.duration, (max - (taps - 1) * DOUBLE_GAP) / taps));
         GestureDescription.Builder b = new GestureDescription.Builder();
         for (int i = 0; i < taps; i++) {
             long start = i * (d + DOUBLE_GAP);

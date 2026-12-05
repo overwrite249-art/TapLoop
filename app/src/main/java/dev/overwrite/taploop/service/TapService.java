@@ -300,7 +300,12 @@ public class TapService extends AccessibilityService {
 
     void togglePause() {
         if (player == null) return;
-        player.setPaused(!player.isPaused());
+        boolean p = !player.isPaused();
+        player.setPaused(p);
+        if (stops != null) {
+            if (p) stops.pause();
+            else stops.resume();
+        }
         updatePanel();
     }
 

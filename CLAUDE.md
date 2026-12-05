@@ -97,10 +97,11 @@ committed. The owner keeps the keystore and passwords privately, outside this re
    buttons). The panel became smaller by default (80%, slider down to 50%), and new macros loop forever by default.
 6. **v2.0.3**: user touches are blocked while a macro plays (can be turned off in ⋮). The first recorded step no longer
    keeps the wait between pressing Rec and the first tap, which used to look like a pause at the start of every loop.
+7. **v2.0.4**: double/triple taps with 3+ taps built a gesture longer than the system max, which threw and killed the
+   player thread. `Player.run()` now catches a crash and shows it instead of just stopping. The trigger time limit
+   now pauses with the macro.
 
 ## Open ideas / not verified
 
 - Nothing has been tested on a real device by the AI side. The owner tests on their phone.
-- If looping still seems to stop, a run that ends without a message probably means the Player thread crashed. The next
-  step would be to catch `RuntimeException` in `Player.run()` and show the message.
-- StopTriggers' time limit doesn't pause while the macro is paused (the macro's own "stop after" does).
+- A Player crash now shows up as a toast + logcat (`TapLoop` tag). If one appears, that's the next bug to chase.

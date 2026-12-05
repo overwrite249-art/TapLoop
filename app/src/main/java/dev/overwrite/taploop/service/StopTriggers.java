@@ -8,6 +8,7 @@ import android.content.IntentFilter;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.view.KeyEvent;
 
 import dev.overwrite.taploop.trigger.TriggerPrefs;
@@ -19,6 +20,9 @@ class StopTriggers {
     private final Runnable limit;
     private BroadcastReceiver screenOff;
     private boolean keys;
+    // time limit bookkeeping so it can stop counting while the macro is paused
+    private long limitAt;
+    private long limitLeft = -1;
 
     StopTriggers(TapService svc) {
         this.svc = svc;
@@ -30,7 +34,10 @@ class StopTriggers {
         int mins = TriggerPrefs.timeLimit(svc);
         if (mins > 0) {
             // countdown doesn't eat into the limit
-            main.postDelayed(limit, TriggerPrefs.countdown(svc) * 1000L + mins * 60_000L);
+            long ms = TriggerPrefs.countdown(svc) * 1000L + mins * 60_000L;
+            limitAt = SystemClock.uptimeMillis() + ms;
+            limitLeft = -1;
+            main.postDelayed(limit, ms);
         }
         if (TriggerPrefs.screenOffStop(svc)) {
             screenOff = new BroadcastReceiver() {
@@ -49,8 +56,24 @@ class StopTriggers {
         if (TriggerPrefs.volumeStop(svc)) setKeyFilter(true);
     }
 
+    /** macro paused: the time limit stops counting too */
+    void pause() {
+        if (limitAt <= 0 || limitLeft >= 0) return;
+        limitLeft = Math.max(0, limitAt - SystemClock.uptimeMillis());
+        main.removeCallbacks(limit);
+    }
+
+    void resume() {
+        if (limitLeft < 0) return;
+        limitAt = SystemClock.uptimeMillis() + limitLeft;
+        main.postDelayed(limit, limitLeft);
+        limitLeft = -1;
+    }
+
     void end() {
         main.removeCallbacks(limit);
+        limitAt = 0;
+        limitLeft = -1;
         if (screenOff != null) {
             try { svc.unregisterReceiver(screenOff); } catch (Exception ignored) {}
             screenOff = null;

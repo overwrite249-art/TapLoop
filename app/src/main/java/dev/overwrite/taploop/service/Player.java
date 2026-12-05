@@ -160,6 +160,11 @@ class Player extends Thread {
             if (!cancelled) msg = timeUp() ? "Stopped after " + macro.maxMinutes + " min" : "Done";
         } catch (InterruptedException ignored) {
             // stop pressed
+        } catch (RuntimeException e) {
+            // used to kill the thread with no message, looked like looping just stopped
+            android.util.Log.e("TapLoop", "player crashed", e);
+            msg = "Playback stopped, something went wrong: " + e.getClass().getSimpleName()
+                    + (e.getMessage() != null ? " (" + e.getMessage() + ")" : "");
         } finally {
             RunGuard.end(svc);
             done.onDone(msg != null ? msg : stopReason);
