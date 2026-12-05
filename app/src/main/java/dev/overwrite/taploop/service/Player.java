@@ -84,6 +84,16 @@ class Player extends Thread {
         return held;
     }
 
+    /** holdIfPaused for lambdas, keeps the interrupt flag */
+    private long holdQuietly() {
+        try {
+            return holdIfPaused();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return 0;
+        }
+    }
+
     /** like Thread.sleep but the clock stops while paused */
     private void doze(long ms) throws InterruptedException {
         long end = SystemClock.uptimeMillis() + ms;
@@ -187,7 +197,7 @@ class Player extends Thread {
                 int[] hit = Matcher.LOST;
                 if (g != null && !g.isStopped()) {
                     waitOverlayGone();
-                    hit = Matcher.waitFor(g, s, s.x, s.y, () -> cancelled);
+                    hit = Matcher.waitFor(g, s, s.x, s.y, () -> cancelled, this::holdQuietly);
                 }
                 if (hit == Matcher.LOST) {
                     // no capture, fall back to the recorded timing

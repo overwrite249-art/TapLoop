@@ -3,6 +3,7 @@ package dev.overwrite.taploop.capture;
 import android.os.SystemClock;
 
 import java.util.function.BooleanSupplier;
+import java.util.function.LongSupplier;
 
 import dev.overwrite.taploop.model.Step;
 
@@ -78,11 +79,26 @@ public final class Matcher {
      */
     public static int[] waitFor(ScreenGrabber g, Step s, int x, int y, BooleanSupplier cancelled)
             throws InterruptedException {
+        return waitFor(g, s, x, y, cancelled, () -> 0);
+    }
+
+    // hold blocks while paused and returns how long. paused time doesn't eat the timeout
+    public static int[] waitFor(ScreenGrabber g, Step s, int x, int y, BooleanSupplier cancelled,
+                                LongSupplier hold) throws InterruptedException {
         long end = SystemClock.uptimeMillis() + s.timeout;
         long seen = -1;
         long since = -1;
         int[] held = null;
         while (!cancelled.getAsBoolean()) {
+            long held0 = hold.getAsLong();
+            if (held0 > 0) {
+                end += held0;
+                // screen probably changed while paused, look again
+                seen = -1;
+                since = -1;
+                held = null;
+                continue;
+            }
             long ft = g.frameTime();
             if (ft != seen) {
                 seen = ft;

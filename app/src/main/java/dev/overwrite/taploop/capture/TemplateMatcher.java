@@ -104,14 +104,25 @@ public final class TemplateMatcher {
         while (true) {
             if (Thread.interrupted()) throw new InterruptedException();
             if (stop.getAsBoolean()) return null;
+            if (g.isStopped()) {
+                // capture got restarted, use the new grabber
+                ScreenGrabber n = ScreenGrabber.get();
+                if (n == null || n.isStopped()) return null;
+                if (n != g) {
+                    g = n;
+                    m = new TemplateMatcher(s, g.scale());
+                    seen = -1;
+                }
+            }
             long ft = g.frameTime();
-            if (ft != seen) {
+            if (ft != seen && g.hasFrame()) {
                 seen = ft;
                 int[] p = m.find(g);
                 if (p != null) return p;
             }
             long left = end - SystemClock.uptimeMillis();
-            if (left <= 0 || !g.hasFrame()) return null;
+            // no frame yet right after capture starts, wait instead of missing
+            if (left <= 0) return null;
             g.awaitFrame(seen, Math.min(50, left));
         }
     }

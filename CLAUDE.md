@@ -100,6 +100,9 @@ committed. The owner keeps the keystore and passwords privately, outside this re
 7. **v2.0.4**: double/triple taps with 3+ taps built a gesture longer than the system max, which threw and killed the
    player thread. `Player.run()` now catches a crash and shows it instead of just stopping. The trigger time limit
    now pauses with the macro.
+8. **v2.0.5**: pausing while a step waited for a color/image didn't pause it: the timeout kept running and a match
+   still tapped mid-pause. `Matcher.waitFor` now takes a hold callback. Find image steps no longer miss right away
+   when capture has no frame yet, and follow a restarted grabber. `MacroStore.save` can't reuse an existing id.
 
 ## Open ideas / not verified
 

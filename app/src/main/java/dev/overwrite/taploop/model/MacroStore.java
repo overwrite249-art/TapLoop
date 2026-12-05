@@ -42,7 +42,12 @@ public final class MacroStore {
     }
 
     public static void save(Context c, Macro m) {
-        if (m.id == null) m.id = "m" + System.currentTimeMillis();
+        if (m.id == null) {
+            // same-ms saves used to get the same id and overwrite each other
+            long t = System.currentTimeMillis();
+            while (new File(dir(c), "m" + t + ".json").exists()) t++;
+            m.id = "m" + t;
+        }
         File f = new File(dir(c), m.id + ".json");
         File tmp = new File(dir(c), m.id + ".tmp");
         try (FileOutputStream out = new FileOutputStream(tmp)) {
